@@ -1,6 +1,9 @@
-calib_data/*
-output/*
-build/*
+/calib_data/*
+!/calib_data/.gitkeep
+/output/*
+!/output/.gitkeep
+/build/
 __pycache__/
-output_online/*
-pics/demo_usage.mov
+.DS_Store
+/config/*.before_*
+/codex-session-*.md

@@ -1,117 +1,35 @@
-# Camera intrinsics  
-  # mid360
-  # fx: 843.501050605967
-  # fy: 845.199690011973
-  # cx: 321.017429415352
-  # cy: 239.294896816737
-  # k1: -0.465219389887045
-  # k2: 0.237050091701749
-  # p1: 0.00521922785740506
-  # p2: 0.000418186016514835
-  # fx: 522.123514287681
-  # fy: 522.275153384482
-  # cx: 773.466430504725
-  # cy: 534.053165700174
-  # k1: 0.00324949759262203
-  # k2: -0.0171040538369167
-  # p1: 0.000669657443377146
-  # p2: -0.000350205468789575
+# shanmao2_cam_001 · 1280×720 原图实测内参
+intrinsics_width: 1280
+intrinsics_height: 720
+fx: 680.635261941354
+fy: 680.8702193225432
+cx: 635.7896769177837
+cy: 331.41511672118344
+k1: 0.04150416528073381
+k2: -0.03254042382644525
+p1: -0.0018684051093813083
+p2: -0.0009163546497675412
 
-  # avia
-  # fx: 1215.31801774424
-  # fy: 1214.72961288138
-  # cx: 1047.86571859677
-  # cy: 745.068353101898
-  # k1: -0.33574781188503
-  # k2: 0.10996870793601
-  # p1: 0.000157303079833973
-  # p2: 0.000544930726278493
+# ROS 话题与雷达到相机光学坐标的近似轴向（仅用于排列四孔）
+camera_topic: /camera/shanmao2_cam_001/image_raw
+lidar_topic: /rslidar_points_front
+lidar_to_cam_axes: [0, 1, 0, -1, 0, 0, 0, 0, 1]
 
-  # ouster
-  # fx: 1466.16500795563
-  # fy: 1465.32657394431
-  # cx: 1214.39964380518
-  # cy: 1010.97681425650
-  # k1: -0.0458344972140773
-  # k2: 0.0896961240772692
-  # p1: -0.000731746350601389
-  # p2: -0.000201478932371979
+# 标定板尺寸（米）
+marker_size: 0.20
+delta_width_qr_center: 0.55   # 左右标记中心间距的一半
+delta_height_qr_center: 0.35  # 上下标记中心间距的一半
+delta_width_circles: 0.50
+delta_height_circles: 0.40
+circle_radius: 0.12
 
-  # multi-scene
-  # fx: 2478.48702288166
-  # fy: 2478.58544825456
-  # cx: 1230.99707596681
-  # cy: 1025.66149498072
-  # k1: -0.0493178189623200
-  # k2: 0.147394487986097
-  # p1: -0.00127118592043482
-  # p2: -0.00200379689523022
-  # 1080p intrinsics scaled by 2/3 at the user's request; assumes unchanged FOV.
-  # Original values: qr_params.yaml.before_720_scale_20261209.
-  intrinsics_width: 1280
-  intrinsics_height: 720
-  fx: 663.187110137541
-  fy: 661.6150533236886
-  cx: 637.227052016907
-  cy: 332.1205409135919
-  k1: 0.027395418925184507
-  k2: -0.03921865936643877
-  p1: -0.0028926251970189834
-  p2: -0.001614950457959687
-
-# Calibration target parameters
-  marker_size: 0.20 # ArUco marker size (our test data uses 0.16m; adjust to match your marker size)
-  delta_width_qr_center: 0.55 # Half the distance between the centers of two markers in the horizontal direction 
-  delta_height_qr_center: 0.35 # Half the distance between the centers of two markers in the vertical direction
-  delta_width_circles: 0.5 # Distance between the centers of two circles in the horizontal direction
-  delta_height_circles: 0.4 # Distance between the centers of two circles in the vertical direction
-  circle_radius: 0.12 # Radius of the circle 
-
-# Distance filter
-  # x_min: 2.0 # avia and mid360: 2.0 ouster: 1.5
-  # x_max: 5.0
-  # y_min: -0.5
-  # y_max: 3.0
-  # z_min: -0.5 # avia and mid360: -0.5 ouster: -0.8
-  # z_max: 2.0
-
-# multi_scene_11
-  # x_min: 2.0
-  # x_max: 5.0
-  # y_min: -0.5
-  # y_max: 3.0
-  # z_min: -0.5
-  # z_max: 2.0
-
-# multi_scene_22
-  # x_min: 2.0
-  # x_max: 5.0
-  # y_min: -4.0
-  # y_max: 1.0
-  # z_min: 0.0
-  # z_max: 2.0
-# multi_scene_33
-  # x_min: 2.0
-  # x_max: 5.0
-  # y_min: -1.0
-  # y_max: 4.0
-  # z_min: 0.0
-  # z_max: 2.0
-  x_min: -0.50
-  x_max: 0.70
-  y_min: -0.90
-  y_max: 0.90
-  z_min: 0.85
-  z_max: 3.00
-
-
-# Input
-  lidar_topic: "/rslidar_points_front"
-  bag_path: "$(find fast_calib)/calib_data/handheld_jw/left.bag"
-  image_path: "$(find fast_calib)/calib_data/"
-  camera_topic: "/camera/shanmao2_cam_001/image_raw"
-
-# Output
-  output_path: "$(find fast_calib)/output"
-# rslidar_front: x up, y right, z forward  ->  cam x = y, cam y = -x, cam z = z
-  lidar_to_cam_axes: [0, 1, 0,  -1, 0, 0,  0, 0, 1]
+# 原始 roslaunch 流程使用的裁剪范围和路径
+x_min: -0.50
+x_max: 0.70
+y_min: -0.90
+y_max: 0.90
+z_min: 0.85
+z_max: 3.00
+bag_path: "$(find fast_calib)/calib_data/scene.bag"
+image_path: ""
+output_path: "$(find fast_calib)/output"

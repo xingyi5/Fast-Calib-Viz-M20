@@ -43,7 +43,7 @@ ros_in_calib() {
 ros_in_calib rostopic list -v
 ```
 
-用文本编辑器打开本次的 `$WORK/sensor.yaml`，按本机驱动、标定板和安装方向填写下表。后续命令直接从这份配置读取话题。
+仓库默认配置对应本机 `shanmao2_cam_001` 相机（实测 1280×720 内参）和 `rslidar_front` 雷达。用文本编辑器打开本次的 `$WORK/sensor.yaml`，按本机驱动、标定板和安装方向填写下表。后续命令直接从这份配置读取话题。
 
 | 配置项 | 填写内容 |
 |---|---|
@@ -108,50 +108,9 @@ ros_in_calib rosbag record --lz4 --duration=20 -b 512 \
 
 ---
 
-## Offline mode (original FAST-Calib usage)
+## 原始 ROS 启动方式
 
-The original ROS launch entry points remain available and use configured distance
-filters. Their shared detection implementation includes this fork's changes.
-Prerequisites: PCL ≥ 1.10,
-OpenCV ≥ 4.0.
-
-1. Prepare the static acquisition data in the `calib_data` folder (see
-   [Single-scene Calibration Sample Data](https://connecthkuhk-my.sharepoint.com/:f:/g/personal/zhengcr_connect_hku_hk/Eq_k_4Mf_11Eggg4a5lbRzgBHwd0EivtCJd2ExtcNlu1FA?e=vjm4gH)
-   from Mid360, Avia and Ouster, and
-   [Multi-scene Calibration Sample Data](https://pan.baidu.com/s/1Mkw7EWfiFT68LEzdkQnxeg?pwd=nyuh)
-   from Avia): a rosbag containing point cloud messages + the corresponding
-   image.
-2. Run the single-scene calibration:
-   ```bash
-   roslaunch fast_calib calib.launch
-   ```
-3. After completing step 2 for at least three different scenes, run the
-   multi-scene joint calibration:
-   ```bash
-   roslaunch fast_calib multi_calib.launch
-   ```
-
-To run on your own sensor suite: customize the calibration target below (CAD
-model [here](https://pan.baidu.com/s/14Q2zmEfY6Z2O5Cq4wgVljQ?pwd=2hhn), PDF
-with absolute scale [here](./calib_target/calib_target.pdf)), collect three
-scenes, provide the intrinsics in `qr_params.yaml`, set the distance filter,
-and calibrate.
-
-<p align="center">
-  <img src="./pics/calibration_target.jpg" width="100%">
-  <font color=#a0a0a0 size=2>Left: Actual calibration target | Right: Technical drawing with annotated dimensions.</font>
-</p>
-<p align="center">
-  <img src="./pics/multi-scene.jpg" width="100%">
-  <font color=#a0a0a0 size=2>Placement of the calibration target for multi-scene data collection: (a) facing forward, (b) oriented to the right, (c) oriented to the left.</font>
-</p>
-<p align="center">
-  <img src="./pics/calib.jpg" width="100%">
-  <font color=#a0a0a0 size=2>Left: Example of circle extraction from Mid360 point cloud | Right: Point cloud colored with calibrated extrinsic.</font>
-</p>
-
-For further details on the original algorithm workflow, see
-[this document](https://github.com/xuankuzcr/FAST-Calib/blob/main/workflow.md).
+使用 `roslaunch fast_calib calib.launch` 时，默认从 `calib_data/scene.bag` 读取单个静止场景。图像默认取自配置的相机话题，也可通过 `image_path` 指定图片。按场景调整配置里的 XYZ 裁剪范围。至少完成三个场景后，可运行 `roslaunch fast_calib multi_calib.launch` 联合求解。[标定板尺寸图](./calib_target/calib_target.pdf) · [原始算法说明](./workflow.md)
 
 ## Acknowledgments
 
