@@ -78,6 +78,7 @@ using namespace pcl;
 struct Params {
   double x_min, x_max, y_min, y_max, z_min, z_max;
   double fx, fy, cx, cy, k1, k2, p1, p2;
+  int intrinsics_width, intrinsics_height;
   double marker_size, delta_width_qr_center, delta_height_qr_center;
   double delta_width_circles, delta_height_circles, circle_radius;
   int min_detected_markers;
@@ -91,11 +92,16 @@ struct Params {
   string lidar_topic;
   string output_path;
   string camera_topic;
+  // Rough axis mapping LiDAR -> camera (p_cam ~= M p_lidar), row-major. Only
+  // used to order the 4 hole centers consistently with the camera ones.
+  Eigen::Matrix3f lidar_to_cam_axes;
 };
 
 // 读取参数
 Params loadParameters(ros::NodeHandle &nh) {
   Params params;
+  nh.param("intrinsics_width", params.intrinsics_width, 0);
+  nh.param("intrinsics_height", params.intrinsics_height, 0);
   nh.param("fx", params.fx, 1215.31801774424);
   nh.param("fy", params.fy, 1214.72961288138);
   nh.param("cx", params.cx, 1047.86571859677);
@@ -125,6 +131,14 @@ Params loadParameters(ros::NodeHandle &nh) {
   nh.param("z_min", params.z_min, -0.5);
   nh.param("z_max", params.z_max, 2.0);
   nh.param("camera_topic", params.camera_topic, string("/camera/image_raw"));
+  // Default: x forward, y left, z up (Livox / Ouster / Velodyne).
+  std::vector<double> axes{0, -1, 0, 0, 0, -1, 1, 0, 0};
+  nh.param("lidar_to_cam_axes", axes, axes);
+  if (axes.size() != 9) {
+    ROS_WARN("lidar_to_cam_axes needs 9 values, got %zu; using the x-forward default", axes.size());
+    axes = {0, -1, 0, 0, 0, -1, 1, 0, 0};
+  }
+  for (int i = 0; i < 9; ++i) params.lidar_to_cam_axes(i / 3, i % 3) = axes[i];
   return params;
 }
 
@@ -317,7 +331,9 @@ void saveCalibrationResults(const Params& params, const Eigen::Matrix4f& transfo
 
 void sortPatternCenters(pcl::PointCloud<pcl::PointXYZ>::Ptr pc,
                         pcl::PointCloud<pcl::PointXYZ>::Ptr v,
-                        const std::string& axis_mode = "camera") 
+                        const std::string& axis_mode = "camera",
+                        const Eigen::Matrix3f& lidar_to_cam =
+                            (Eigen::Matrix3f() << 0, -1, 0, 0, 0, -1, 1, 0, 0).finished())
 {
   if (pc->size() != 4) {
     std::cerr << BOLDRED << "[sortPatternCenters] Number of " << axis_mode << " center points to be sorted is not 4." << RESET << std::endl;
@@ -329,11 +345,8 @@ void sortPatternCenters(pcl::PointCloud<pcl::PointXYZ>::Ptr pc,
   // Coordinate transformation (LiDAR -> Camera)
   if (axis_mode == "lidar") {
     for (const auto& p : *pc) {
-      pcl::PointXYZ pt;
-      pt.x = -p.y;   // LiDAR Y -> Cam -X
-      pt.y = -p.z;   // LiDAR Z -> Cam -Y
-      pt.z = p.x;    // LiDAR X -> Cam Z
-      work_pc->push_back(pt);
+      Eigen::Vector3f c = lidar_to_cam * Eigen::Vector3f(p.x, p.y, p.z);
+      work_pc->push_back(pcl::PointXYZ(c.x(), c.y(), c.z()));
     }
   } else {
     *work_pc = *pc;
@@ -374,15 +387,28 @@ void sortPatternCenters(pcl::PointCloud<pcl::PointXYZ>::Ptr pc,
 
   // 6. If the original input was in the lidar frame, transform the sorted points back
   if (axis_mode == "lidar") {
+    const Eigen::Matrix3f cam_to_lidar = lidar_to_cam.inverse();
     for (auto& point : v->points) {
-      float x_new = point.z;    // Cam Z -> LiDAR X
-      float y_new = -point.x;   // Cam -X -> LiDAR Y
-      float z_new = -point.y;   // Cam -Y -> LiDAR Z
-      point.x = x_new;
-      point.y = y_new;
-      point.z = z_new;
+      Eigen::Vector3f l = cam_to_lidar * Eigen::Vector3f(point.x, point.y, point.z);
+      point = pcl::PointXYZ(l.x(), l.y(), l.z());
     }
   }
+}
+
+// Sorted LiDAR and camera centers must trace the same rectangle: consecutive
+// edge lengths have to agree. Returns the worst mismatch in meters.
+double patternEdgeMismatch(const pcl::PointCloud<pcl::PointXYZ>::Ptr& a,
+                           const pcl::PointCloud<pcl::PointXYZ>::Ptr& b)
+{
+  double worst = 0.0;
+  for (int i = 0; i < 4; ++i) {
+    const auto& a0 = a->points[i]; const auto& a1 = a->points[(i + 1) % 4];
+    const auto& b0 = b->points[i]; const auto& b1 = b->points[(i + 1) % 4];
+    double la = std::sqrt(std::pow(a1.x - a0.x, 2) + std::pow(a1.y - a0.y, 2) + std::pow(a1.z - a0.z, 2));
+    double lb = std::sqrt(std::pow(b1.x - b0.x, 2) + std::pow(b1.y - b0.y, 2) + std::pow(b1.z - b0.z, 2));
+    worst = std::max(worst, std::fabs(la - lb));
+  }
+  return worst;
 }
 
 class Square 

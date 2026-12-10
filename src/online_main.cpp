@@ -11,6 +11,7 @@ the multi-scene joint solve works unchanged.
 
 #include "qr_detect.hpp"
 #include "lidar_detect.hpp"
+#include "scan_ring_edges.h"
 #include "intermediate_save.hpp"
 #include "CustomMsg.h"
 
@@ -228,6 +229,8 @@ private:
     const int accum_target =
         params_.accumulate_frames > 1 ? params_.accumulate_frames : 1;
     pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_input(new pcl::PointCloud<pcl::PointXYZ>);
+    pcl::PointCloud<pcl::PointXYZ>::Ptr scan_edges(new pcl::PointCloud<pcl::PointXYZ>);
+    std::vector<fast_calib::ScanRingGap> scan_gaps;
     uint64_t consumed = lidar_count_seen;
     ros::WallTime first_arrival, last_arrival;
     int accum_n = 0;
@@ -255,6 +258,7 @@ private:
           else if (pc2_msg_)
           {
             pcl::PointCloud<pcl::PointXYZ> tmp;
+            fast_calib::appendScanRingEdges(*pc2_msg_, *scan_edges, &scan_gaps);
             pcl::fromROSMsg(*pc2_msg_, tmp);
             *cloud_input += tmp;
           }
@@ -364,12 +368,12 @@ private:
 
     PointCloud<PointXYZ>::Ptr lidar_center_cloud(new PointCloud<PointXYZ>);
     lidar_center_cloud->reserve(4);
-    lidarDetectPtr->detect_lidar(cloud_input, lidar_center_cloud);
+    lidarDetectPtr->detect_lidar(cloud_input, lidar_center_cloud, scan_edges, &scan_gaps);
 
     PointCloud<PointXYZ>::Ptr qr_centers(new PointCloud<PointXYZ>);
     PointCloud<PointXYZ>::Ptr lidar_centers(new PointCloud<PointXYZ>);
     sortPatternCenters(qr_center_cloud, qr_centers, "camera");
-    sortPatternCenters(lidar_center_cloud, lidar_centers, "lidar");
+    sortPatternCenters(lidar_center_cloud, lidar_centers, "lidar", params_.lidar_to_cam_axes);
 
     if (qr_centers->size() != TARGET_NUM_CIRCLES || lidar_centers->size() != TARGET_NUM_CIRCLES)
     {
@@ -388,6 +392,8 @@ private:
                                  "x/y/z min/max in the Distance filter panel"
                                : "");
       res.message = msg;
+      if (lidar_centers->size() != TARGET_NUM_CIRCLES)
+        res.message += "; LiDAR: " + lidarDetectPtr->getDetectionStatus();
       ROS_WARN("[online] %s", res.message.c_str());
       // Dump the pipeline intermediates anyway so the Layers panel can show
       // what the filter/plane/edge stages produced for this failed frame.
@@ -400,6 +406,35 @@ private:
                                lidarDetectPtr->getEdgeCloud(),
                                lidar_centers, qr_centers);
       }
+      return true;
+    }
+
+    if ((params_.intrinsics_width>0 && params_.intrinsics_width!=img_input.cols) ||
+        (params_.intrinsics_height>0 && params_.intrinsics_height!=img_input.rows))
+    {
+      res.success=false;
+      res.message="4 LiDAR holes detected; camera intrinsics resolution mismatch: measured at " +
+          std::to_string(params_.intrinsics_width)+"x"+std::to_string(params_.intrinsics_height)+
+          ", received "+std::to_string(img_input.cols)+"x"+std::to_string(img_input.rows)+
+          ". Load intrinsics measured at the incoming resolution and update intrinsics_width/height; frame NOT recorded";
+      ROS_WARN("[online] %s",res.message.c_str());
+      if(params_.save_intermediate)
+        saveIntermediateClouds(params_,cloud_input,lidarDetectPtr->getFilteredCloud(),
+            lidarDetectPtr->getPlaneCloud(),lidarDetectPtr->getAlignedCloud(),
+            lidarDetectPtr->getEdgeCloud(),lidar_centers,qr_centers);
+      return true;
+    }
+
+    const double edge_mismatch = patternEdgeMismatch(lidar_centers, qr_centers);
+    if (edge_mismatch > 0.09)
+    {
+      res.success = false;
+      char msg[256];
+      snprintf(msg, sizeof(msg),
+               "LiDAR/camera center pairing inconsistent (edge mismatch %.3f m) - "
+               "check lidar_to_cam_axes; frame NOT recorded", edge_mismatch);
+      res.message = msg;
+      ROS_WARN("[online] %s", res.message.c_str());
       return true;
     }
 

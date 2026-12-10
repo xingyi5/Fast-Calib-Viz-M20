@@ -46,7 +46,10 @@ int main(int argc, char **argv)
     PointCloud<PointXYZ>::Ptr qr_centers(new PointCloud<PointXYZ>);
     PointCloud<PointXYZ>::Ptr lidar_centers(new PointCloud<PointXYZ>);
     sortPatternCenters(qr_center_cloud, qr_centers, "camera");
-    sortPatternCenters(lidar_center_cloud, lidar_centers, "lidar");
+    sortPatternCenters(lidar_center_cloud, lidar_centers, "lidar", params.lidar_to_cam_axes);
+    if (lidar_centers->size() == 4 && qr_centers->size() == 4 &&
+        patternEdgeMismatch(lidar_centers, qr_centers) > 0.05)
+      ROS_WARN("LiDAR/camera center pairing inconsistent - check lidar_to_cam_axes");
 
     // 保存中间结果：排序后的 LiDAR 圆心和 QR 圆心
     saveTargetHoleCenters(lidar_centers, qr_centers, params);

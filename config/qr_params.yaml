@@ -46,14 +46,18 @@
   # k2: 0.147394487986097
   # p1: -0.00127118592043482
   # p2: -0.00200379689523022
-  fx: 920.892502
-  fy: 919.776481
-  cx: 642.438522
-  cy: 357.302159
-  k1: 0.102689
-  k2: -0.188993
-  p1: -0.000814
-  p2: -0.000700
+  # 1080p intrinsics scaled by 2/3 at the user's request; assumes unchanged FOV.
+  # Original values: qr_params.yaml.before_720_scale_20261209.
+  intrinsics_width: 1280
+  intrinsics_height: 720
+  fx: 663.187110137541
+  fy: 661.6150533236886
+  cx: 637.227052016907
+  cy: 332.1205409135919
+  k1: 0.027395418925184507
+  k2: -0.03921865936643877
+  p1: -0.0028926251970189834
+  p2: -0.001614950457959687
 
 # Calibration target parameters
   marker_size: 0.20 # ArUco marker size (our test data uses 0.16m; adjust to match your marker size)
@@ -93,19 +97,21 @@
   # y_max: 4.0
   # z_min: 0.0
   # z_max: 2.0
-  x_min: 0.5 # avia and mid360: 2.0 ouster: 1.5
-  x_max: 3.0
-  y_min: -1.5
-  y_max: 1.5
-  z_min: 0.0 # avia and mid360: -0.5 ouster: -0.8
-  z_max: 2.0
+  x_min: -0.50
+  x_max: 0.70
+  y_min: -0.90
+  y_max: 0.90
+  z_min: 0.85
+  z_max: 3.00
 
 
 # Input
-  lidar_topic: "/livox/lidar" # /ouster/points /livox/lidar
+  lidar_topic: "/rslidar_points_front"
   bag_path: "$(find fast_calib)/calib_data/handheld_jw/left.bag"
   image_path: "$(find fast_calib)/calib_data/"
-  camera_topic: "/d435/color/image_raw" # /camera/image_raw /image_jpeg/compressed
+  camera_topic: "/camera/shanmao2_cam_001/image_raw"
 
 # Output
   output_path: "$(find fast_calib)/output"
+# rslidar_front: x up, y right, z forward  ->  cam x = y, cam y = -x, cam z = z
+  lidar_to_cam_axes: [0, 1, 0,  -1, 0, 0,  0, 0, 1]

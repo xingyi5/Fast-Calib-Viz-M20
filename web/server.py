@@ -593,6 +593,16 @@ class FastCalibApp:
             )
 
         with gui.add_folder("Camera intrinsics", expand_by_default=False):
+            gui.add_markdown(
+                "Enter the resolution used to **measure these intrinsics**. "
+                "After recalibrating at a new resolution, update the dimensions "
+                "and the intrinsics together."
+            )
+            self.intrinsic_size_inputs = {}
+            for key in ("intrinsics_width", "intrinsics_height"):
+                self.intrinsic_size_inputs[key] = gui.add_number(
+                    key, initial_value=int(d.get(key, 0)), step=1, min=0
+                )
             self.intrinsic_inputs = {}
             for key in ("fx", "fy", "cx", "cy", "k1", "k2", "p1", "p2"):
                 self.intrinsic_inputs[key] = gui.add_number(
@@ -1068,6 +1078,7 @@ class FastCalibApp:
     def _collect_params(self):
         params = {}
         params.update({k: float(v.value) for k, v in self.intrinsic_inputs.items()})
+        params.update({k: int(v.value) for k, v in self.intrinsic_size_inputs.items()})
         params.update({k: float(v.value) for k, v in self.target_inputs.items()})
         params.update({k: float(v.value) for k, v in self.filter_inputs.items()})
         params["lidar_topic"] = self.lidar_topic.value
@@ -1076,6 +1087,8 @@ class FastCalibApp:
         params["min_detected_markers"] = 3
         params["save_intermediate"] = True
         params["output_path"] = str(OUTPUT_DIR)
+        if "lidar_to_cam_axes" in self.defaults:
+            params["lidar_to_cam_axes"] = [float(v) for v in self.defaults["lidar_to_cam_axes"]]
         self._last_params = params
         return params
 

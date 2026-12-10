@@ -43,6 +43,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-noetic-tf \
         libopencv-contrib-dev \
         python3-pip \
+        python3-opencv \
     && rm -rf /var/lib/apt/lists/*
 
 # Bootstrap a modern pip first: focal ships pip 20.0.2, which chokes on
@@ -63,6 +64,7 @@ COPY --from=builder /opt/ws/devel /opt/ws/devel
 COPY package.xml /opt/ws/src/fast_calib/package.xml
 COPY config/ /opt/fast_calib/config/
 COPY web/ /opt/web/
+COPY tools/ /opt/fast_calib/tools/
 COPY docker/entrypoint.sh /opt/entrypoint.sh
 RUN chmod +x /opt/entrypoint.sh
 

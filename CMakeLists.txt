@@ -12,6 +12,7 @@ find_package(catkin REQUIRED COMPONENTS
   std_srvs
 )
 
+find_package(rosbag REQUIRED)
 find_package(PCL 1.10 REQUIRED)
 find_package(OpenCV REQUIRED)
 
@@ -53,3 +54,32 @@ target_link_libraries(fast_calib_online
   ${PCL_LIBRARIES}
   ${OpenCV_LIBRARIES}
 )
+
+add_executable(fast_calib_bag_detect src/bag_detect.cpp)
+target_compile_options(fast_calib_bag_detect PRIVATE -O1)
+target_include_directories(fast_calib_bag_detect PRIVATE ${rosbag_INCLUDE_DIRS})
+target_link_libraries(fast_calib_bag_detect ${rosbag_LIBRARIES} ${catkin_LIBRARIES} ${PCL_LIBRARIES} ${OpenCV_LIBRARIES})
+
+if(CATKIN_ENABLE_TESTING)
+  add_executable(auto_board_test EXCLUDE_FROM_ALL tests/auto_board_test.cpp)
+  target_compile_options(auto_board_test PRIVATE -O1)
+  target_link_libraries(auto_board_test ${catkin_LIBRARIES} ${PCL_LIBRARIES} ${OpenCV_LIBRARIES})
+  add_executable(bag_detector_eval EXCLUDE_FROM_ALL src/bag_detect.cpp)
+  target_compile_options(bag_detector_eval PRIVATE -O1)
+  target_include_directories(bag_detector_eval PRIVATE ${rosbag_INCLUDE_DIRS})
+  target_link_libraries(bag_detector_eval
+    ${rosbag_LIBRARIES} ${catkin_LIBRARIES} ${PCL_LIBRARIES} ${OpenCV_LIBRARIES})
+
+  add_executable(hole_detector_test EXCLUDE_FROM_ALL tests/hole_detector_test.cpp)
+  target_link_libraries(hole_detector_test ${OpenCV_LIBRARIES})
+  add_test(NAME hole_detector_geometry COMMAND hole_detector_test)
+
+  add_executable(scan_ring_edges_test EXCLUDE_FROM_ALL tests/scan_ring_edges_test.cpp)
+  target_link_libraries(scan_ring_edges_test
+    ${catkin_LIBRARIES} ${PCL_LIBRARIES} ${OpenCV_LIBRARIES})
+  add_test(NAME hole_detector_scan_rings COMMAND scan_ring_edges_test)
+
+  add_executable(lidar_detector_replay EXCLUDE_FROM_ALL tests/lidar_detector_replay.cpp)
+  target_link_libraries(lidar_detector_replay
+    ${catkin_LIBRARIES} ${PCL_LIBRARIES} ${OpenCV_LIBRARIES})
+endif()
