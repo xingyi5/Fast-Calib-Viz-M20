@@ -78,15 +78,10 @@ using namespace pcl;
 struct Params {
   double x_min, x_max, y_min, y_max, z_min, z_max;
   double fx, fy, cx, cy, k1, k2, p1, p2;
-  int intrinsics_width, intrinsics_height;
   double marker_size, delta_width_qr_center, delta_height_qr_center;
   double delta_width_circles, delta_height_circles, circle_radius;
   int min_detected_markers;
   bool save_intermediate;
-  double sync_tolerance;  // online node: max |dt| (s) for a lidar/camera pair
-  int accumulate_frames;  // online node: LiDAR frames merged per capture
-                          // (offline accumulates the whole bag; a single frame
-                          // is too sparse for the circle detection thresholds)
   string image_path;
   string bag_path;
   string lidar_topic;
@@ -100,8 +95,6 @@ struct Params {
 // 读取参数
 Params loadParameters(ros::NodeHandle &nh) {
   Params params;
-  nh.param("intrinsics_width", params.intrinsics_width, 0);
-  nh.param("intrinsics_height", params.intrinsics_height, 0);
   nh.param("fx", params.fx, 1215.31801774424);
   nh.param("fy", params.fy, 1214.72961288138);
   nh.param("cx", params.cx, 1047.86571859677);
@@ -117,8 +110,6 @@ Params loadParameters(ros::NodeHandle &nh) {
   nh.param("delta_height_circles", params.delta_height_circles, 0.4);
   nh.param("min_detected_markers", params.min_detected_markers, 3);
   nh.param("save_intermediate", params.save_intermediate, false);
-  nh.param("sync_tolerance", params.sync_tolerance, 0.5);
-  nh.param("accumulate_frames", params.accumulate_frames, 20);
   nh.param("circle_radius", params.circle_radius, 0.12);
   nh.param("image_path", params.image_path, string("/home/chunran/calib_ws/src/fast_calib/data/image.png"));
   nh.param("bag_path", params.bag_path, string("/home/chunran/calib_ws/src/fast_calib/data/input.bag"));

@@ -1,8 +1,4 @@
-/*
-Intermediate pipeline-cloud export shared by the offline (fast_calib) and
-online (fast_calib_online) nodes. Used by the web visualization platform;
-enabled via the "save_intermediate" ROS param.
-*/
+// Export offline detector diagnostics when the save_intermediate ROS param is enabled.
 
 #ifndef INTERMEDIATE_SAVE_HPP
 #define INTERMEDIATE_SAVE_HPP

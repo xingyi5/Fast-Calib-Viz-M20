@@ -1,5 +1,4 @@
-// Read-only bag evaluation of the same per-frame edges and accumulated-cloud
-// detector used by the web UI. Run under a separate ROS master/namespace.
+// Detect board centers in accumulated LiDAR scans and synchronized bag images.
 #include "../src/lidar_detect.hpp"
 #include "../src/qr_detect.hpp"
 #include "scan_ring_edges.h"

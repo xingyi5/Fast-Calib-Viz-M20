@@ -3,11 +3,9 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
-    image: fast-calib:web
-    ports:
-      - "8080:8080"
+    image: fast-calib:bag
+    container_name: fastcalib
+    network_mode: host
     volumes:
-      # Calibration scenes (rosbags + optional images), read-only
       - ./calib_data:/data:ro
-      # Calibration outputs (results, PCDs, logs)
       - ./output:/output

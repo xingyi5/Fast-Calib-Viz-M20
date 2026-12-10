@@ -5,3 +5,6 @@ pics
 build
 **/.DS_Store
 docker-compose.yml
+codex-session-*.md
+config/*.before_*
+**/__pycache__
