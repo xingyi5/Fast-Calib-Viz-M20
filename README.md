@@ -30,6 +30,12 @@ cp config/qr_params.yaml "$WORK/sensor.yaml"
 echo "本次标定目录 $WORK"
 ```
 
+同一台相机如使用原标定时的 **1920×1080** 采集模式，在本次工作目录中选用历史实测配置：
+
+```bash
+cp config/qr_params_1080p.yaml "$WORK/sensor.yaml"
+```
+
 ### 2. 核对传感器话题和标定板
 
 启动传感器驱动。从能访问驱动的 ROS 环境继承 `ROS_MASTER_URI`；master 在本机时默认使用 `127.0.0.1:11311`。跨机器录制时，先用 `export ROS_MASTER_URI=...` 设置机器人 master 的实际 URI，再用 `export ROS_IP=...` 设置机器人能访问的**录制机**局域网地址；若已设置 `ROS_HOSTNAME`，确保它也能从机器人解析。在当前终端定义以下函数，后面的录制命令会复用它。

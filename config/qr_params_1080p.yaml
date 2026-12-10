@@ -1,0 +1,35 @@
+# shanmao2_cam_001 · 1920×1080 原图实测内参（2026-09-29，重投影 RMS 0.711 px，k3 固定为 0）
+intrinsics_width: 1920
+intrinsics_height: 1080
+fx: 994.7806652063116
+fy: 992.4225799855329
+cx: 955.8405780253605
+cy: 498.18081137038786
+k1: 0.027395418925184507
+k2: -0.03921865936643877
+p1: -0.0028926251970189834
+p2: -0.001614950457959687
+
+# ROS 话题与雷达到相机光学坐标的近似轴向（仅用于排列四孔）
+camera_topic: /camera/shanmao2_cam_001/image_raw
+lidar_topic: /rslidar_points_front
+lidar_to_cam_axes: [0, 1, 0, -1, 0, 0, 0, 0, 1]
+
+# 标定板尺寸（米）
+marker_size: 0.20
+delta_width_qr_center: 0.55   # 左右标记中心间距的一半
+delta_height_qr_center: 0.35  # 上下标记中心间距的一半
+delta_width_circles: 0.50
+delta_height_circles: 0.40
+circle_radius: 0.12
+
+# 原始 roslaunch 流程使用的裁剪范围和路径
+x_min: -0.50
+x_max: 0.70
+y_min: -0.90
+y_max: 0.90
+z_min: 0.85
+z_max: 3.00
+bag_path: "$(find fast_calib)/calib_data/scene.bag"
+image_path: ""
+output_path: "$(find fast_calib)/output"
