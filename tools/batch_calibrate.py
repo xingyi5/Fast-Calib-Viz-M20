@@ -40,8 +40,9 @@ def render(prefix,r,t,params,target):
         for u,v in uv.reshape(-1,2):
             if not np.isfinite([u,v]).all():continue
             if 0<=u<image.shape[1] and 0<=v<image.shape[0]:
-                if size==1:cv2.circle(overlay,(round(u),round(v)),1,color,-1)
-                else:cv2.drawMarker(overlay,(round(u),round(v)),color,cv2.MARKER_CROSS,16,2)
+                pixel=(int(round(u)),int(round(v)))
+                if size==1:cv2.circle(overlay,pixel,1,color,-1)
+                else:cv2.drawMarker(overlay,pixel,color,cv2.MARKER_CROSS,16,2)
     cv2.imwrite(str(target),overlay)
     return True
 
@@ -112,7 +113,7 @@ def run(args):
                     cv2.arrowedLine(canvas,(j*400+30,210),(j*400+370,210),(100,100,100),1)
                     cv2.arrowedLine(canvas,(j*400+200,380),(j*400+200,40),(100,100,100),1)
                     cv2.circle(canvas,origin,5,(0,0,0),-1)
-                    cv2.circle(canvas,(round(origin[0]+position[x]*scale),round(origin[1]-position[y]*scale)),7,(0,0,255),-1)
+                    cv2.circle(canvas,(int(round(origin[0]+position[x]*scale)),int(round(origin[1]-position[y]*scale))),7,(0,0,255),-1)
                     cv2.putText(canvas,f'LiDAR {"XYZ"[x]}/{"XYZ"[y]} (cm)',(j*400+20,25),cv2.FONT_HERSHEY_SIMPLEX,.6,(0,0,0),1)
                 cv2.putText(canvas,'Camera position (cm): '+np.array2string(position,precision=2),(20,410),cv2.FONT_HERSHEY_SIMPLEX,.6,(0,0,0),1)
                 cv2.imwrite(str(out/'camera_position.png'),canvas)
